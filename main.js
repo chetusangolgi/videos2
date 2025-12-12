@@ -154,6 +154,41 @@ function createWindows(port) {
   window1.loadURL(`http://localhost:${port}`);
   window2.loadURL(`http://localhost:${port}/index1.html`);
 
+  // ===========================================
+  // CRASH RECOVERY - Auto-reload on renderer crash
+  // ===========================================
+
+  window1.webContents.on('crashed', () => {
+    console.error('Window 1 crashed, reloading...');
+    setTimeout(() => window1.reload(), 1000);
+  });
+
+  window2.webContents.on('crashed', () => {
+    console.error('Window 2 crashed, reloading...');
+    setTimeout(() => window2.reload(), 1000);
+  });
+
+  window1.webContents.on('unresponsive', () => {
+    console.error('Window 1 unresponsive, reloading...');
+    setTimeout(() => window1.reload(), 2000);
+  });
+
+  window2.webContents.on('unresponsive', () => {
+    console.error('Window 2 unresponsive, reloading...');
+    setTimeout(() => window2.reload(), 2000);
+  });
+
+  // Handle render process gone (covers crash, killed, OOM)
+  window1.webContents.on('render-process-gone', (event, details) => {
+    console.error('Window 1 render process gone:', details.reason);
+    setTimeout(() => window1.reload(), 1000);
+  });
+
+  window2.webContents.on('render-process-gone', (event, details) => {
+    console.error('Window 2 render process gone:', details.reason);
+    setTimeout(() => window2.reload(), 1000);
+  });
+
   // Remove the default menu bar
   window1.setMenu(null);
   window2.setMenu(null);

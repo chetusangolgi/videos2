@@ -39,6 +39,70 @@
     <script>
         const defaultVideo = document.getElementById('defaultVideo');
 
+        // ===========================================
+        // ANTI-PAUSE & CRASH RECOVERY SYSTEM
+        // ===========================================
+
+        // Ensure video never stays paused - check every 500ms
+        setInterval(() => {
+            if (defaultVideo.paused && defaultVideo.src && defaultVideo.readyState >= 2) {
+                console.log('Video was paused, auto-resuming...');
+                defaultVideo.play().catch(err => console.error('Auto-resume failed:', err));
+            }
+        }, 500);
+
+        // Handle all video errors and recover
+        defaultVideo.addEventListener('error', (e) => {
+            console.error('Video error occurred:', e);
+            setTimeout(() => {
+                console.log('Attempting to recover from error...');
+                const currentSrc = defaultVideo.src;
+                defaultVideo.src = '';
+                defaultVideo.src = currentSrc;
+                defaultVideo.play().catch(err => console.error('Recovery play failed:', err));
+            }, 1000);
+        });
+
+        // Handle stalled video (buffering issues)
+        defaultVideo.addEventListener('stalled', () => {
+            console.log('Video stalled, attempting recovery...');
+            setTimeout(() => {
+                defaultVideo.play().catch(err => console.error('Stall recovery failed:', err));
+            }, 500);
+        });
+
+        // Handle waiting state (buffering)
+        defaultVideo.addEventListener('waiting', () => {
+            console.log('Video waiting/buffering...');
+        });
+
+        // Auto-resume if video gets paused for any reason
+        defaultVideo.addEventListener('pause', () => {
+            console.log('Video paused, auto-resuming in 100ms...');
+            setTimeout(() => {
+                if (defaultVideo.paused) {
+                    defaultVideo.play().catch(err => console.error('Pause recovery failed:', err));
+                }
+            }, 100);
+        });
+
+        // Handle video ending (even though loop is set, as a safety)
+        defaultVideo.addEventListener('ended', () => {
+            console.log('Video ended, restarting...');
+            defaultVideo.currentTime = 0;
+            defaultVideo.play().catch(err => console.error('Restart failed:', err));
+        });
+
+        // Handle suspend (browser throttling)
+        defaultVideo.addEventListener('suspend', () => {
+            console.log('Video suspended, checking playback...');
+            setTimeout(() => {
+                if (defaultVideo.paused) {
+                    defaultVideo.play().catch(err => console.error('Suspend recovery failed:', err));
+                }
+            }, 200);
+        });
+
         async function setAudioOutputDevice(videoElement, deviceName) {
             try {
                 // Get all available audio output devices
